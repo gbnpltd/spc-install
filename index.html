@@ -21,9 +21,19 @@
     ul li { padding: 0.25rem 0; padding-left: 1.5rem; position: relative; }
     ul li::before { content: '\2713'; position: absolute; left: 0; color: #34d399; font-weight: bold; }
     .prereq li::before { content: '\2192'; color: #fbbf24; }
+    .tabs { display: flex; gap: 0; margin-bottom: 0; }
+    .tab {
+      padding: 0.6rem 1.5rem; background: #334155; border: none; color: #94a3b8;
+      cursor: pointer; font-size: 0.9rem; border-radius: 8px 8px 0 0;
+      font-weight: 500; transition: all 0.15s;
+    }
+    .tab.active { background: #0f172a; color: #f8fafc; }
+    .tab:hover:not(.active) { background: #3b4d63; }
+    .tab-content { display: none; }
+    .tab-content.active { display: block; }
     .install-box {
-      background: #0f172a; border-radius: 8px; padding: 1.25rem;
-      font-family: 'SF Mono', Monaco, monospace; font-size: 0.85rem;
+      background: #0f172a; border-radius: 0 8px 8px 8px; padding: 1.25rem;
+      font-family: 'SF Mono', Monaco, 'Cascadia Code', monospace; font-size: 0.85rem;
       color: #a5f3fc; overflow-x: auto; position: relative;
     }
     .install-cmd { white-space: pre-wrap; word-break: break-all; user-select: all; }
@@ -34,6 +44,10 @@
       font-size: 0.75rem;
     }
     .copy-btn:hover { background: #475569; color: #e2e8f0; }
+    .shell-label {
+      color: #64748b; font-size: 0.75rem; margin-bottom: 0.5rem;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    }
     .steps { counter-reset: step; }
     .steps li { padding-left: 2rem; margin-bottom: 0.5rem; }
     .steps li::before {
@@ -45,6 +59,7 @@
     .footer { margin-top: 2rem; color: #475569; font-size: 0.85rem; text-align: center; }
     a { color: #60a5fa; }
     code { background: #334155; padding: 0.15rem 0.4rem; border-radius: 4px; font-size: 0.85rem; }
+    .detected { display: inline-block; background: #1e3a5f; color: #60a5fa; font-size: 0.7rem; padding: 0.15rem 0.5rem; border-radius: 4px; margin-left: 0.5rem; vertical-align: middle; }
   </style>
 </head>
 <body>
@@ -64,11 +79,28 @@
 
     <div class="section">
       <h2>Install</h2>
-      <p style="color: #94a3b8; margin-bottom: 1rem; font-size: 0.9rem;">Open Terminal and paste this command:</p>
-      <div class="install-box">
-        <button class="copy-btn" onclick="copyCmd()">Copy</button>
-        <div class="install-cmd">curl -sfL https://raw.githubusercontent.com/gbnpltd/spc-install/main/install.sh | bash</div>
+
+      <div class="tabs">
+        <button class="tab active" id="tab-mac" onclick="showTab('mac')">macOS</button>
+        <button class="tab" id="tab-win" onclick="showTab('win')">Windows</button>
       </div>
+
+      <div id="panel-mac" class="tab-content active">
+        <div class="install-box">
+          <button class="copy-btn" onclick="copyCmd('mac')">Copy</button>
+          <div class="shell-label">Terminal</div>
+          <div class="install-cmd" id="cmd-mac">curl -sfL https://raw.githubusercontent.com/gbnpltd/spc-install/main/install.sh | bash</div>
+        </div>
+      </div>
+
+      <div id="panel-win" class="tab-content">
+        <div class="install-box">
+          <button class="copy-btn" onclick="copyCmd('win')">Copy</button>
+          <div class="shell-label">PowerShell (Run as Administrator)</div>
+          <div class="install-cmd" id="cmd-win">irm https://raw.githubusercontent.com/gbnpltd/spc-install/main/install.ps1 | iex</div>
+        </div>
+      </div>
+
       <p style="color: #64748b; margin-top: 0.75rem; font-size: 0.8rem;">The installer will prompt you for credentials and set everything up.</p>
     </div>
 
@@ -95,14 +127,26 @@
       </ul>
     </div>
 
-    <p class="footer">SPC runs entirely on your Mac. No server, no database to manage.</p>
+    <p class="footer">SPC runs entirely on your machine. No server, no database to manage.</p>
   </div>
 
   <script>
-    function copyCmd() {
-      const cmd = document.querySelector('.install-cmd').textContent;
+    // Auto-detect OS and select tab
+    const isMac = navigator.platform.toUpperCase().includes('MAC');
+    const isWin = navigator.platform.toUpperCase().includes('WIN');
+    if (isWin) showTab('win');
+
+    function showTab(id) {
+      document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+      document.querySelectorAll('.tab').forEach(el => el.classList.remove('active'));
+      document.getElementById('panel-' + id).classList.add('active');
+      document.getElementById('tab-' + id).classList.add('active');
+    }
+
+    function copyCmd(os) {
+      const cmd = document.getElementById('cmd-' + os).textContent;
       navigator.clipboard.writeText(cmd).then(() => {
-        const btn = document.querySelector('.copy-btn');
+        const btn = document.querySelector('#panel-' + os + ' .copy-btn');
         btn.textContent = 'Copied!';
         setTimeout(() => btn.textContent = 'Copy', 2000);
       });
