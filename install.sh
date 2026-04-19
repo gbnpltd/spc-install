@@ -45,7 +45,7 @@ elif [ "$("$NODE_BIN" -p "process.versions.node.split('.')[0]")" -lt 18 ]; then
 fi
 
 if [ "$NEED_NODE" = true ]; then
-  echo "Node.js not found or too old. Installing Node.js 24..."
+  echo "Node.js not found or too old. Installing Node.js LTS..."
   ARCH=$(uname -m)
   case "$ARCH" in
     arm64|aarch64) NODE_ARCH="arm64" ;;
@@ -60,14 +60,14 @@ if [ "$NEED_NODE" = true ]; then
     *)      echo "✗ Unsupported OS: $OS"; exit 1 ;;
   esac
 
-  # Resolve latest Node 24 version
-  NODE_VERSION=$(curl -sf "https://nodejs.org/dist/latest-v24.x/SHASUMS256.txt" | grep -o 'node-v[0-9.]*' | head -1 | sed 's/node-//')
-  if [ -z "$NODE_VERSION" ]; then NODE_VERSION="v24.15.0"; fi
+  # Resolve latest Node 22 LTS version
+  NODE_VERSION=$(curl -sf "https://nodejs.org/dist/latest-v22.x/SHASUMS256.txt" | grep -o 'node-v[0-9.]*' | head -1 | sed 's/node-//')
+  if [ -z "$NODE_VERSION" ]; then NODE_VERSION="v22.22.2"; fi
   NODE_DIR_NAME="node-${NODE_VERSION}-${NODE_OS}-${NODE_ARCH}"
   NODE_URL="https://nodejs.org/dist/${NODE_VERSION}/${NODE_DIR_NAME}.tar.gz"
   NODE_INSTALL="$HOME/.local/node"
 
-  echo "  Downloading Node.js ${NODE_VERSION}..."
+  echo "  Downloading Node.js ${NODE_VERSION} (LTS)..."
   curl -sfL --max-time 120 -o /tmp/node-install.tar.gz "$NODE_URL" || {
     echo "✗ Failed to download Node.js. Check your internet connection."
     exit 1
