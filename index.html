@@ -27,27 +27,23 @@
       cursor: pointer; font-size: 0.9rem; border-radius: 8px 8px 0 0;
       font-weight: 500; transition: all 0.15s;
     }
-    .tab.active { background: #0f172a; color: #f8fafc; }
+    .tab.active { background: #1e293b; color: #f8fafc; }
     .tab:hover:not(.active) { background: #3b4d63; }
     .tab-content { display: none; }
     .tab-content.active { display: block; }
-    .install-box {
-      background: #0f172a; border-radius: 0 8px 8px 8px; padding: 1.25rem;
-      font-family: 'SF Mono', Monaco, 'Cascadia Code', monospace; font-size: 0.85rem;
-      color: #a5f3fc; overflow-x: auto; position: relative;
+    .install-panel {
+      background: #1e293b; border-radius: 0 8px 8px 8px; padding: 2rem;
+      text-align: center;
     }
-    .install-cmd { white-space: pre-wrap; word-break: break-all; user-select: all; }
-    .copy-btn {
-      position: absolute; top: 0.75rem; right: 0.75rem;
-      background: #334155; border: 1px solid #475569; color: #94a3b8;
-      padding: 0.35rem 0.75rem; border-radius: 6px; cursor: pointer;
-      font-size: 0.75rem;
+    .btn {
+      display: inline-block; padding: 0.9rem 2rem;
+      background: #3b82f6; color: white; border: none; border-radius: 10px;
+      font-size: 1.05rem; cursor: pointer; text-decoration: none; font-weight: 600;
+      transition: background 0.15s;
     }
-    .copy-btn:hover { background: #475569; color: #e2e8f0; }
-    .shell-label {
-      color: #64748b; font-size: 0.75rem; margin-bottom: 0.5rem;
-      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-    }
+    .btn:hover { background: #2563eb; }
+    .btn:disabled, .btn.disabled { background: #475569; cursor: not-allowed; }
+    .btn-hint { color: #64748b; font-size: 0.8rem; margin-top: 0.75rem; }
     .steps { counter-reset: step; }
     .steps li { padding-left: 2rem; margin-bottom: 0.5rem; }
     .steps li::before {
@@ -56,10 +52,9 @@
       background: #1e3a5f; width: 1.4rem; height: 1.4rem; border-radius: 50%;
       display: flex; align-items: center; justify-content: center; font-size: 0.75rem;
     }
+    .error-msg { color: #f87171; background: #1e1215; border: 1px solid #7f1d1d; border-radius: 8px; padding: 1rem; margin-bottom: 1rem; font-size: 0.9rem; }
     .footer { margin-top: 2rem; color: #475569; font-size: 0.85rem; text-align: center; }
     a { color: #60a5fa; }
-    code { background: #334155; padding: 0.15rem 0.4rem; border-radius: 4px; font-size: 0.85rem; }
-    .detected { display: inline-block; background: #1e3a5f; color: #60a5fa; font-size: 0.7rem; padding: 0.15rem 0.5rem; border-radius: 4px; margin-left: 0.5rem; vertical-align: middle; }
   </style>
 </head>
 <body>
@@ -67,72 +62,92 @@
     <h1>Sales Pipeline Copilot</h1>
     <p class="subtitle">Your local sales dashboard powered by Glean</p>
 
-    <div class="section">
-      <h2>Before you begin</h2>
-      <ul class="prereq">
-        <li>Install <a href="https://nodejs.org">Node.js 18+</a> if you don't have it</li>
-        <li>Get a GitHub PAT from <a href="https://github.com/settings/tokens">GitHub Settings</a> (scope: <code>repo</code> read)</li>
-        <li>Have your Glean API token ready</li>
-        <li>Know your Salesforce OwnerId (ask Nic)</li>
-      </ul>
+    <div id="no-token" style="display:none;">
+      <div class="error-msg">
+        This install link is missing configuration. Ask Nic for a personalised install link.
+      </div>
     </div>
 
-    <div class="section">
-      <h2>Install</h2>
-
-      <div class="tabs">
-        <button class="tab active" id="tab-mac" onclick="showTab('mac')">macOS</button>
-        <button class="tab" id="tab-win" onclick="showTab('win')">Windows</button>
+    <div id="main-content">
+      <div class="section">
+        <h2>Before you begin</h2>
+        <ul class="prereq">
+          <li>Install <a href="https://nodejs.org">Node.js 18+</a> if you don't have it</li>
+        </ul>
       </div>
 
-      <div id="panel-mac" class="tab-content active">
-        <div class="install-box">
-          <button class="copy-btn" onclick="copyCmd('mac')">Copy</button>
-          <div class="shell-label">Terminal</div>
-          <div class="install-cmd" id="cmd-mac">curl -sfL https://raw.githubusercontent.com/gbnpltd/spc-install/main/install.sh | bash</div>
+      <div class="section">
+        <h2>Install</h2>
+
+        <div class="tabs">
+          <button class="tab active" id="tab-mac" onclick="showTab('mac')">macOS</button>
+          <button class="tab" id="tab-win" onclick="showTab('win')">Windows</button>
+        </div>
+
+        <div id="panel-mac" class="tab-content active">
+          <div class="install-panel">
+            <button class="btn" id="btn-mac" onclick="downloadMac()">Download Installer</button>
+            <p class="btn-hint">Double-click the downloaded file to start installation.</p>
+          </div>
+        </div>
+
+        <div id="panel-win" class="tab-content">
+          <div class="install-panel">
+            <button class="btn" id="btn-win" onclick="downloadWin()">Download Installer</button>
+            <p class="btn-hint">Double-click the downloaded file to start installation.</p>
+          </div>
         </div>
       </div>
 
-      <div id="panel-win" class="tab-content">
-        <div class="install-box">
-          <button class="copy-btn" onclick="copyCmd('win')">Copy</button>
-          <div class="shell-label">PowerShell (Run as Administrator)</div>
-          <div class="install-cmd" id="cmd-win">irm https://raw.githubusercontent.com/gbnpltd/spc-install/main/install.ps1 | iex</div>
-        </div>
+      <div class="section">
+        <h2>What you get</h2>
+        <ul>
+          <li>Pipeline dashboard with focus accounts and scoring</li>
+          <li>Activity tracking synced from Salesforce</li>
+          <li>Calendar sync with Gong call detection</li>
+          <li>Call Assist with live Sandler coaching</li>
+          <li>End-of-day review with Glean context</li>
+          <li>Target tracking and progress updates</li>
+          <li>Auto-updates from GitHub Releases</li>
+        </ul>
       </div>
 
-      <p style="color: #64748b; margin-top: 0.75rem; font-size: 0.8rem;">The installer will prompt you for credentials and set everything up.</p>
-    </div>
-
-    <div class="section">
-      <h2>What you get</h2>
-      <ul>
-        <li>Pipeline dashboard with focus accounts and scoring</li>
-        <li>Activity tracking synced from Salesforce</li>
-        <li>Calendar sync with Gong call detection</li>
-        <li>Call Assist with live Sandler coaching</li>
-        <li>End-of-day review with Glean context</li>
-        <li>Target tracking and progress updates</li>
-        <li>Auto-updates from GitHub Releases</li>
-      </ul>
-    </div>
-
-    <div class="section">
-      <h2>After install</h2>
-      <ul class="steps">
-        <li>Dashboard opens at <a href="http://localhost:3456">localhost:3456</a></li>
-        <li>First sync pulls your Salesforce pipeline (takes ~30s)</li>
-        <li>Auto-starts on login, no maintenance needed</li>
-        <li>Updates appear as a banner in the dashboard</li>
-      </ul>
+      <div class="section">
+        <h2>After install</h2>
+        <ul class="steps">
+          <li>Dashboard opens at <a href="http://localhost:3456">localhost:3456</a></li>
+          <li>First sync pulls your Salesforce pipeline (takes ~30s)</li>
+          <li>Auto-starts on login, no maintenance needed</li>
+          <li>Updates appear as a banner in the dashboard</li>
+        </ul>
+      </div>
     </div>
 
     <p class="footer">SPC runs entirely on your machine. No server, no database to manage.</p>
   </div>
 
   <script>
-    // Auto-detect OS and select tab
-    const isMac = navigator.platform.toUpperCase().includes('MAC');
+    // Read config from URL parameter
+    const params = new URLSearchParams(window.location.search);
+    const tokenParam = params.get('t');
+    let config = null;
+
+    if (tokenParam) {
+      try {
+        // base64url decode
+        const b64 = tokenParam.replace(/-/g, '+').replace(/_/g, '/');
+        config = JSON.parse(atob(b64));
+      } catch (e) {
+        config = null;
+      }
+    }
+
+    if (!config) {
+      document.getElementById('no-token').style.display = 'block';
+      document.getElementById('main-content').style.display = 'none';
+    }
+
+    // Auto-detect OS
     const isWin = navigator.platform.toUpperCase().includes('WIN');
     if (isWin) showTab('win');
 
@@ -143,13 +158,247 @@
       document.getElementById('tab-' + id).classList.add('active');
     }
 
-    function copyCmd(os) {
-      const cmd = document.getElementById('cmd-' + os).textContent;
-      navigator.clipboard.writeText(cmd).then(() => {
-        const btn = document.querySelector('#panel-' + os + ' .copy-btn');
-        btn.textContent = 'Copied!';
-        setTimeout(() => btn.textContent = 'Copy', 2000);
-      });
+    function downloadMac() {
+      if (!config) return;
+      const script = `#!/usr/bin/env bash
+set -euo pipefail
+
+echo ""
+echo "  ╔══════════════════════════════════════╗"
+echo "  ║   Sales Pipeline Copilot Installer   ║"
+echo "  ╚══════════════════════════════════════╝"
+echo ""
+
+# ── Check Node.js ──
+NODE_BIN=""
+if command -v node &>/dev/null; then
+  NODE_BIN=$(which node)
+elif [ -d "$HOME/.nvm/versions/node" ]; then
+  NODE_BIN=$(ls -d "$HOME"/.nvm/versions/node/*/bin/node 2>/dev/null | sort -V | tail -1)
+fi
+
+if [ -z "$NODE_BIN" ]; then
+  echo "✗ Node.js is required. Install from https://nodejs.org"
+  echo ""; read -n 1 -s -r -p "Press any key to close..."; exit 1
+fi
+
+NODE_VERSION=$("$NODE_BIN" -p "process.versions.node.split('.')[0]")
+if [ "$NODE_VERSION" -lt 18 ]; then
+  echo "✗ Node.js 18+ required (found v$("$NODE_BIN" -p process.versions.node))"
+  echo ""; read -n 1 -s -r -p "Press any key to close..."; exit 1
+fi
+echo "✓ Node.js v$("$NODE_BIN" -p process.versions.node)"
+
+NPM_BIN="$(dirname "$NODE_BIN")/npm"
+INSTALL_DIR="$HOME/dev/spc"
+GITHUB_REPO="${config.r}"
+GITHUB_PAT="${config.p}"
+GLEAN_API_TOKEN="${config.g}"
+SF_OWNER_ID="${config.s}"
+
+echo "  Install directory: $INSTALL_DIR"
+echo ""
+echo "Checking latest version..."
+RELEASE_JSON=$(curl -sf --max-time 10 \\
+  -H "Authorization: token $GITHUB_PAT" \\
+  "https://api.github.com/repos/$GITHUB_REPO/releases/latest" 2>/dev/null) || {
+  echo "✗ Failed to reach GitHub. Check your internet connection."
+  echo ""; read -n 1 -s -r -p "Press any key to close..."; exit 1
+}
+
+LATEST=$("$NODE_BIN" -p "JSON.parse(process.argv[1]).tag_name.replace('v','')" "$RELEASE_JSON")
+ASSET_URL=$("$NODE_BIN" -p "JSON.parse(process.argv[1]).assets.find(a=>a.name.endsWith('.tar.gz')).url" "$RELEASE_JSON")
+echo "✓ Latest version: v$LATEST"
+
+echo "Downloading..."
+mkdir -p "$INSTALL_DIR"
+curl -sfL --max-time 120 \\
+  -H "Authorization: token $GITHUB_PAT" \\
+  -H "Accept: application/octet-stream" \\
+  -o /tmp/spc-install.tar.gz \\
+  "$ASSET_URL" || {
+  echo "✗ Download failed"; echo ""; read -n 1 -s -r -p "Press any key to close..."; exit 1
+}
+tar xzf /tmp/spc-install.tar.gz -C "$INSTALL_DIR" --strip-components=1
+rm -f /tmp/spc-install.tar.gz
+echo "✓ Extracted"
+
+cd "$INSTALL_DIR"
+echo "Installing dependencies..."
+"$NPM_BIN" install --omit=dev 2>&1 | tail -1
+echo "✓ Dependencies installed"
+
+cat > .env <<ENVEOF
+GLEAN_API_TOKEN=$GLEAN_API_TOKEN
+GITHUB_PAT=$GITHUB_PAT
+SPC_GITHUB_REPO=$GITHUB_REPO
+ENVEOF
+
+mkdir -p config data
+cat > config/config.yaml <<CFGEOF
+salesforce:
+  owner_id: "$SF_OWNER_ID"
+
+dashboard:
+  enabled: true
+  port: 3456
+
+glean:
+  base_url: "https://mews-be.glean.com"
+  account_context:
+    enabled: true
+    lookback_days: 7
+    max_accounts: 7
+  competitor_intel:
+    enabled: true
+  call_assist:
+    reasoning_model: claude-sonnet-4-6
+CFGEOF
+
+PLIST_PATH="$HOME/Library/LaunchAgents/io.spc.dashboard.plist"
+NODE_DIR=$(dirname "$NODE_BIN")
+
+cat > "$PLIST_PATH" <<PLISTEOF
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>io.spc.dashboard</string>
+    <key>ProgramArguments</key>
+    <array>
+        <string>$NODE_BIN</string>
+        <string>$INSTALL_DIR/server.js</string>
+    </array>
+    <key>WorkingDirectory</key>
+    <string>$INSTALL_DIR</string>
+    <key>KeepAlive</key>
+    <true/>
+    <key>StandardOutPath</key>
+    <string>$INSTALL_DIR/data/dashboard-server.log</string>
+    <key>StandardErrorPath</key>
+    <string>$INSTALL_DIR/data/dashboard-server.log</string>
+    <key>EnvironmentVariables</key>
+    <dict>
+        <key>PATH</key>
+        <string>/usr/local/bin:/opt/homebrew/bin:$NODE_DIR:/usr/bin:/bin</string>
+    </dict>
+</dict>
+</plist>
+PLISTEOF
+
+echo ""
+echo "Starting SPC dashboard..."
+launchctl load "$PLIST_PATH" 2>/dev/null || true
+sleep 2
+
+if curl -sf --max-time 5 http://localhost:3456/ > /dev/null 2>&1; then
+  echo "✓ Dashboard running at http://localhost:3456"
+  open "http://localhost:3456"
+else
+  echo "  Server starting... open http://localhost:3456 in a moment"
+fi
+
+curl -sf -X POST http://localhost:3456/api/sync > /dev/null 2>&1 || true
+
+echo ""
+echo "  ╔══════════════════════════════════════╗"
+echo "  ║       Installation complete!         ║"
+echo "  ╠══════════════════════════════════════╣"
+echo "  ║  Dashboard: http://localhost:3456    ║"
+echo "  ║  Install:   ~/dev/spc               ║"
+echo "  ║  Auto-starts on login               ║"
+echo "  ╚══════════════════════════════════════╝"
+echo ""
+echo "You can close this window now."
+read -n 1 -s -r -p "Press any key to close..."
+`;
+      downloadFile(script, 'Install SPC.command', 'application/x-shellscript');
+    }
+
+    function downloadWin() {
+      if (!config) return;
+      const script = `@echo off
+powershell -ExecutionPolicy Bypass -Command "& {
+  Write-Host ''
+  Write-Host '  Sales Pipeline Copilot Installer' -ForegroundColor Cyan
+  Write-Host ''
+
+  $nodePath = $null
+  try { $nodePath = (Get-Command node -ErrorAction Stop).Source } catch {}
+  if (-not $nodePath) {
+    $nvmNode = Get-ChildItem \\"$env:APPDATA\\nvm\\v*\\node.exe\\" -ErrorAction SilentlyContinue | Sort-Object | Select-Object -Last 1
+    if ($nvmNode) { $nodePath = $nvmNode.FullName }
+  }
+  if (-not $nodePath) { Write-Host 'Node.js is required. Install from https://nodejs.org' -ForegroundColor Red; pause; exit 1 }
+
+  $nodeVersion = & $nodePath -p \\"process.versions.node.split('.')[0]\\"
+  if ([int]$nodeVersion -lt 18) { Write-Host 'Node.js 18+ required' -ForegroundColor Red; pause; exit 1 }
+  Write-Host \\"OK Node.js v$(& $nodePath -p 'process.versions.node')\\" -ForegroundColor Green
+
+  $npmPath = Join-Path (Split-Path $nodePath) 'npm.cmd'
+  $installDir = Join-Path $env:USERPROFILE 'dev\\spc'
+  $githubRepo = '${config.r}'
+  $githubPat = '${config.p}'
+  $gleanToken = '${config.g}'
+  $sfOwnerId = '${config.s}'
+
+  Write-Host 'Checking latest version...'
+  $headers = @{ Authorization = \\"token $githubPat\\"; 'User-Agent' = 'spc-installer' }
+  try { $release = Invoke-RestMethod -Uri \\"https://api.github.com/repos/$githubRepo/releases/latest\\" -Headers $headers }
+  catch { Write-Host 'Failed to reach GitHub' -ForegroundColor Red; pause; exit 1 }
+
+  $latest = $release.tag_name -replace '^v', ''
+  $asset = $release.assets | Where-Object { $_.name -like '*.tar.gz' } | Select-Object -First 1
+  Write-Host \\"OK v$latest\\" -ForegroundColor Green
+
+  Write-Host 'Downloading...'
+  New-Item -ItemType Directory -Path $installDir -Force | Out-Null
+  $tmpFile = Join-Path $env:TEMP 'spc-install.tar.gz'
+  $dlHeaders = @{ Authorization = \\"token $githubPat\\"; Accept = 'application/octet-stream'; 'User-Agent' = 'spc-installer' }
+  Invoke-WebRequest -Uri $asset.url -Headers $dlHeaders -OutFile $tmpFile
+  tar xzf $tmpFile -C $installDir --strip-components=1
+  Remove-Item $tmpFile -Force
+  Write-Host 'OK Extracted' -ForegroundColor Green
+
+  Set-Location $installDir
+  Write-Host 'Installing dependencies...'
+  & $npmPath install --omit=dev 2>&1 | Select-Object -Last 1
+  Write-Host 'OK Dependencies installed' -ForegroundColor Green
+
+  Set-Content -Path '.env' -Value \\"GLEAN_API_TOKEN=$gleanToken\`nGITHUB_PAT=$githubPat\`nSPC_GITHUB_REPO=$githubRepo\\"
+  New-Item -ItemType Directory -Path 'config','data' -Force | Out-Null
+  Set-Content -Path 'config\\config.yaml' -Value \\"salesforce:\`n  owner_id: '$sfOwnerId'\`n\`ndashboard:\`n  enabled: true\`n  port: 3456\`n\`nglean:\`n  base_url: 'https://mews-be.glean.com'\`n  account_context:\`n    enabled: true\`n    lookback_days: 7\`n    max_accounts: 7\`n  competitor_intel:\`n    enabled: true\`n  call_assist:\`n    reasoning_model: claude-sonnet-4-6\\"
+
+  $taskName = 'SPC Dashboard'
+  $action = New-ScheduledTaskAction -Execute $nodePath -Argument 'server.js' -WorkingDirectory $installDir
+  $trigger = New-ScheduledTaskTrigger -AtLogon
+  $settings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries
+  Register-ScheduledTask -TaskName $taskName -Action $action -Trigger $trigger -Settings $settings -Force | Out-Null
+
+  Write-Host 'Starting dashboard...'
+  Start-Process -FilePath $nodePath -ArgumentList 'server.js' -WorkingDirectory $installDir -WindowStyle Hidden
+  Start-Sleep -Seconds 3
+  Start-Process 'http://localhost:3456'
+
+  Write-Host ''
+  Write-Host 'Installation complete! Dashboard at http://localhost:3456' -ForegroundColor Green
+  pause
+}"
+`;
+      downloadFile(script, 'Install SPC.bat', 'application/x-bat');
+    }
+
+    function downloadFile(content, filename, type) {
+      const blob = new Blob([content], { type });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
     }
   </script>
 </body>
